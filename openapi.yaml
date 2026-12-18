@@ -1,0 +1,100 @@
+openapi: 3.0.3
+info:
+  title: Cars API
+  version: 1.0.0
+  description: CRUD for the Car Garage Catalog, backed by MongoDB Atlas.
+servers:
+  - url: https://YOUR-HOST.example.com
+security:
+  - ApiKey: []
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+  schemas:
+    CarInput:
+      type: object
+      properties:
+        id: { type: string, description: Optional on create }
+        make: { type: string, enum: [Toyota, Lexus, Honda, Other] }
+        brand: { type: string }
+        model: { type: string }
+        year: { type: number, nullable: true }
+        hp: { type: number, nullable: true }
+        mph: { type: number, nullable: true }
+        mpg: { type: number, nullable: true }
+        engine: { type: string }
+        fuel: { type: number, nullable: true }
+        rpm: { type: number, nullable: true }
+        valves: { type: number, nullable: true }
+        transmission: { type: string }
+        length: { type: number, nullable: true }
+        weight: { type: number, nullable: true }
+        image: { type: string, nullable: true, description: data:image URL }
+    Car:
+      allOf:
+        - $ref: '#/components/schemas/CarInput'
+        - type: object
+          properties:
+            updatedAt: { type: number }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+paths:
+  /cars:
+    get:
+      operationId: listCars
+      summary: List cars
+      parameters:
+        - { name: make, in: query, schema: { type: string, enum: [Toyota, Lexus, Honda, Other] } }
+        - { name: q, in: query, schema: { type: string }, description: Search brand, model, engine }
+      responses:
+        '200':
+          description: Cars
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Car' } }
+    post:
+      operationId: createCar
+      summary: Create a car
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CarInput' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Car' } } } }
+        '400': { description: Invalid, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Duplicate id, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /cars/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCar
+      summary: Get one car
+      responses:
+        '200': { description: Car, content: { application/json: { schema: { $ref: '#/components/schemas/Car' } } } }
+        '404': { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    put:
+      operationId: updateCar
+      summary: Update a car (partial)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CarInput' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Car' } } } }
+        '404': { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      operationId: deleteCar
+      summary: Delete a car
+      responses:
+        '200': { description: Deleted }
+        '404': { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
